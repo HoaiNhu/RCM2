@@ -1,0 +1,305 @@
+{
+  "info": {
+    "_postman_id": "rcm-implicit-2024",
+    "name": "RCM System - Implicit ALS Recommendations",
+    "description": "Postman collection để test RCM System với Implicit ALS model\n\n**Endpoints:**\n- Health Check\n- Get Recommendations (Hybrid)\n- Popular Products\n- Quiz Recommendations\n- Model Training\n- Model Evaluation",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health & Status",
+      "item": [
+        {
+          "name": "Root Endpoint",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/",
+              "host": ["{{BASE_URL}}"],
+              "path": [""]
+            },
+            "description": "Check if API is running"
+          },
+          "response": []
+        },
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/health",
+              "host": ["{{BASE_URL}}"],
+              "path": ["health"]
+            },
+            "description": "Comprehensive health check: Database, Redis, Model status"
+          },
+          "response": []
+        },
+        {
+          "name": "Model Status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/model/status",
+              "host": ["{{BASE_URL}}"],
+              "path": ["model", "status"]
+            },
+            "description": "Get detailed model status (CF, Content-Based, Implicit)"
+          },
+          "response": []
+        }
+      ],
+      "description": "Endpoints để kiểm tra trạng thái hệ thống"
+    },
+    {
+      "name": "Recommendations",
+      "item": [
+        {
+          "name": "Get Recommendations (Basic)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": \"{{USER_ID}}\",\n  \"n_items\": 5\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/recommend",
+              "host": ["{{BASE_URL}}"],
+              "path": ["recommend"]
+            },
+            "description": "Lấy 5 sản phẩm recommendation cho user (Implicit ALS)\n\nThay {{USER_ID}} bằng ObjectId user thật trong MongoDB"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Recommendations (Context-Aware)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": \"{{USER_ID}}\",\n  \"product_id\": \"{{PRODUCT_ID}}\",\n  \"n_items\": 10\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/recommend",
+              "host": ["{{BASE_URL}}"],
+              "path": ["recommend"]
+            },
+            "description": "Context-aware recommendations (xem sản phẩm A → gợi ý B, C, D liên quan)\n\nThay {{PRODUCT_ID}} bằng ObjectId product đang xem"
+          },
+          "response": []
+        },
+        {
+          "name": "Popular Products (All)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"n_items\": 10\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/recommend/popular",
+              "host": ["{{BASE_URL}}"],
+              "path": ["recommend", "popular"]
+            },
+            "description": "Lấy top 10 sản phẩm phổ biến (dựa vào orders + ratings)"
+          },
+          "response": []
+        },
+        {
+          "name": "Popular Products (By Category)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category_id\": \"{{CATEGORY_ID}}\",\n  \"n_items\": 8\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/recommend/popular",
+              "host": ["{{BASE_URL}}"],
+              "path": ["recommend", "popular"]
+            },
+            "description": "Sản phẩm phổ biến theo category (VD: Bánh sinh nhật)"
+          },
+          "response": []
+        },
+        {
+          "name": "Quiz Recommendations",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": \"{{USER_ID}}\",\n  \"n_items\": 6\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/recommend/quiz",
+              "host": ["{{BASE_URL}}"],
+              "path": ["recommend", "quiz"]
+            },
+            "description": "Gợi ý dựa trên câu trả lời quiz của user (preferences, allergies)"
+          },
+          "response": []
+        }
+      ],
+      "description": "Các endpoint lấy recommendations"
+    },
+    {
+      "name": "Model Management",
+      "item": [
+        {
+          "name": "Train Model (Background)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/model/update",
+              "host": ["{{BASE_URL}}"],
+              "path": ["model", "update"]
+            },
+            "description": "Trigger model retraining (chạy background, không block)\n\n⚠️ Lưu ý: Chỉ gọi khi có data mới (orders, ratings)"
+          },
+          "response": []
+        },
+        {
+          "name": "Train Model (Sync)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/model/train",
+              "host": ["{{BASE_URL}}"],
+              "path": ["model", "train"]
+            },
+            "description": "Train model đồng bộ (blocking, đợi train xong mới return)\n\n⚠️ Có thể mất 2-5 giây, dùng cho testing"
+          },
+          "response": []
+        },
+        {
+          "name": "Evaluate Model",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/model/evaluate",
+              "host": ["{{BASE_URL}}"],
+              "path": ["model", "evaluate"]
+            },
+            "description": "Đánh giá model performance: Precision, Recall, F1-Score"
+          },
+          "response": []
+        }
+      ],
+      "description": "Quản lý training và evaluation"
+    },
+    {
+      "name": "Debug",
+      "item": [
+        {
+          "name": "Get User Interactions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/debug/user/:user_id/interactions",
+              "host": ["{{BASE_URL}}"],
+              "path": ["debug", "user", ":user_id", "interactions"],
+              "variable": [
+                {
+                  "key": "user_id",
+                  "value": "{{USER_ID}}"
+                }
+              ]
+            },
+            "description": "Debug: Xem tất cả interactions của user (orders, ratings, search, views)"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Model Mappings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/debug/mappings",
+              "host": ["{{BASE_URL}}"],
+              "path": ["debug", "mappings"]
+            },
+            "description": "Debug: Xem user_to_idx và product_to_idx mappings"
+          },
+          "response": []
+        }
+      ],
+      "description": "Debugging và troubleshooting endpoints"
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [""]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [""]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "BASE_URL",
+      "value": "http://localhost:8000",
+      "type": "string"
+    },
+    {
+      "key": "USER_ID",
+      "value": "YOUR_USER_OBJECTID_HERE",
+      "type": "string"
+    },
+    {
+      "key": "PRODUCT_ID",
+      "value": "YOUR_PRODUCT_OBJECTID_HERE",
+      "type": "string"
+    },
+    {
+      "key": "CATEGORY_ID",
+      "value": "YOUR_CATEGORY_OBJECTID_HERE",
+      "type": "string"
+    }
+  ]
+}
