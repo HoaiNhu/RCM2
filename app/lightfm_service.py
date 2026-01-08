@@ -13,6 +13,7 @@ from redis import Redis
 
 from .repositories import ProductRepository, UserQuizRepository
 from .core.config import get_settings
+from .content_based_service import ContentBasedRecommender
 
 
 class LightFMRecommendationService:
@@ -41,6 +42,10 @@ class LightFMRecommendationService:
         # Repositories
         self.product_repo = ProductRepository(db)
         self.quiz_repo = UserQuizRepository(db)
+        
+        # Content-Based model
+        self.content_based = ContentBasedRecommender()
+        self._load_content_based_model()
         
         # Model components (loaded lazily)
         self.model = None
@@ -113,6 +118,18 @@ class LightFMRecommendationService:
             import traceback
             traceback.print_exc()
             return False
+    
+    def _load_content_based_model(self):
+        """Load content-based model if available"""
+        try:
+            model_path = 'content_based_model.pkl'
+            if os.path.exists(model_path):
+                self.content_based.load(model_path)
+                print("   ✅ Content-Based model loaded")
+            else:
+                print("   ⚠️ Content-Based model not found (will use category-based similarity)")
+        except Exception as e:
+            print(f"   ⚠️ Could not load Content-Based model: {e}")
     
     def _log_model_info(self):
         """Log model information after loading"""
@@ -314,23 +331,36 @@ class LightFMRecommendationService:
         """
         Context-aware recommendations when viewing a specific product
         Strategy: Mix similar products (60%) with user preferences (40%)
+        Uses Content-Based model if available, falls back to category-based
         """
         try:
             recommendations = []
-            
-            # Get similar products (based on category, tags, ratings)
             similar_count = int(n_items * 0.6)  # 60% similar products
-            similar_products = self.product_repo.find_similar_products(
-                product_id=current_product_id,
-                limit=similar_count
-            )
-            recommendations.extend([str(p['_id']) for p in similar_products])
             
-            # Get user-preference products to fill the rest
+            # Try Content-Based model first
+            if self.content_based.similarity_matrix is not None:
+                try:
+                    similar_ids = self.content_based.get_similar_products(
+                        product_id=current_product_id,
+                        n_items=similar_count
+                    )
+                    recommendations.extend(similar_ids)
+                except Exception as e:
+                    print(f"⚠️ Content-Based failed, using fallback: {e}")
+            
+            # Fallback to category-based if content-based didn't work or not enough
+            if len(recommendations) < similar_count:
+                similar_products = self.product_repo.find_similar_products(
+                    product_id=current_product_id,
+                    limit=similar_count - len(recommendations)
+                )
+                recommendations.extend([str(p['_id']) for p in similar_products])
+            
+            # Get user-preference products to fill the rest (40%)
             remaining = n_items - len(recommendations)
             if remaining > 0:
                 if self.is_ready() and user_id in self.user_mapping:
-                    # Use model for user preferences
+                    # Use collaborative filtering for user preferences
                     user_prefs = self._model_recommendations(
                         user_id, current_product_id, remaining, filter_categories
                     )

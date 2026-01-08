@@ -7,6 +7,12 @@ scipy==1.14.1
 # LightFM - Hybrid Recommendation Engine
 lightfm==1.17
 
+# Implicit - Collaborative Filtering (Alternative)
+implicit==0.7.2
+
+# Scikit-learn - For Content-Based Filtering
+scikit-learn==1.5.2
+
 # ===== Web Framework =====
 
 # FastAPI and Server

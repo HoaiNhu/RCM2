@@ -153,6 +153,13 @@ class UserQuizRepository:
         """Find all quiz responses for a user"""
         return list(self.collection.find({'userId': user_id}))
     
+    def find_by_user_and_session(self, user_id: str, session_id: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Find quiz responses for a user and optional session"""
+        query = {'userId': user_id}
+        if session_id:
+            query['sessionId'] = session_id
+        return list(self.collection.find(query))
+    
     def extract_preferred_categories(self, responses: List[Dict[str, Any]]) -> List[str]:
         """Extract preferred categories from quiz responses"""
         preferred_categories = set()
